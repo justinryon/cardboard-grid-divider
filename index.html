@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardboard Grid Divider Generator</title>
+<style>
+  :root{
+    --bg:#16181c; --panel:#1e2127; --panel2:#252931; --line:#323741; --text:#e7e2d9; --dim:#9a958c;
+    --kraft:#c8955a; --kraft2:#e0b47c; --bad:#ff6b5b; --warn:#f3c04f; --ok:#7fcf8a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{display:grid;grid-template-columns:340px 1fr;height:100vh;overflow:hidden}
+  aside{background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:14px 16px 40px}
+  h1{font-size:17px;margin:0 0 2px;letter-spacing:.2px}
+  h1 span{color:var(--kraft)}
+  .sub{color:var(--dim);font-size:12px;margin-bottom:12px}
+  fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:10px 12px 6px}
+  legend{color:var(--kraft2);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.8px;padding:0 6px}
+  .field{display:grid;grid-template-columns:1fr 128px;align-items:center;gap:8px;margin:0 0 8px}
+  .field>label{color:var(--text);font-size:13px}
+  .field small{display:block;color:var(--dim);font-size:11px;line-height:1.25}
+  .inp{display:flex;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .inp:focus-within{border-color:var(--kraft)}
+  .inp input{flex:1;min-width:0;background:transparent;border:0;color:var(--text);padding:6px 8px;font:inherit;outline:none}
+  .inp .u{color:var(--dim);font-size:12px;padding-right:8px}
+  .inp.bad{border-color:var(--bad)}
+  select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px;font:inherit}
+  .wide{grid-template-columns:1fr}
+  .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:2px;margin-bottom:10px}
+  .seg button{flex:1;background:transparent;border:0;color:var(--dim);padding:6px 4px;border-radius:5px;font:inherit;cursor:pointer}
+  .seg button.on{background:var(--kraft);color:#1b1206;font-weight:600}
+  .ro{color:var(--kraft2);font-size:12px;margin:-4px 0 8px;text-align:right}
+  .check{display:flex;gap:8px;align-items:center;margin:0 0 8px;font-size:13px;cursor:pointer}
+  .check input{accent-color:var(--kraft)}
+  .hint{color:var(--dim);font-size:11.5px;margin:2px 0 8px;line-height:1.35}
+  .hidden{display:none!important}
+  main{display:grid;grid-template-rows:auto 1fr 1fr;min-height:0;overflow:hidden}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .stats{display:flex;flex-wrap:wrap;gap:6px 16px;flex:1;min-width:300px}
+  .stat{font-size:12px;color:var(--dim)}
+  .stat b{display:block;color:var(--text);font-size:14px;font-weight:600}
+  .dl{display:flex;gap:6px;flex-wrap:wrap}
+  .btn{background:var(--kraft);color:#1b1206;border:0;border-radius:6px;padding:8px 12px;font:inherit;font-weight:600;cursor:pointer}
+  .btn.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .msgs{width:100%;font-size:12px}
+  .msgs div{padding:2px 0}
+  .msgs .e{color:var(--bad)} .msgs .w{color:var(--warn)}
+  section{position:relative;min-height:0;display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+  .bar{display:flex;align-items:center;gap:10px;padding:6px 12px;font-size:12px;color:var(--dim);background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .bar .title{color:var(--text);font-weight:600;font-size:13px;margin-right:6px}
+  .tabs{display:flex;gap:4px}
+  .tabs button{background:var(--panel2);border:1px solid var(--line);color:var(--dim);border-radius:5px;padding:3px 9px;font:inherit;font-size:12px;cursor:pointer}
+  .tabs button.on{border-color:var(--kraft);color:var(--kraft2)}
+  .legend{display:flex;gap:12px;margin-left:auto}
+  .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px}
+  #preview2d{flex:1;min-height:0;padding:12px;display:flex;align-items:center;justify-content:center;background:
+    repeating-linear-gradient(45deg,#1a1c20 0 10px,#1c1f23 10px 20px)}
+  #preview2d svg{max-width:100%;max-height:100%;width:auto;height:auto;filter:drop-shadow(0 4px 14px rgba(0,0,0,.5))}
+  #wrap3d{flex:1;min-height:0;position:relative;background:radial-gradient(circle at 50% 35%,#2b3038,#15171b)}
+  #c3d{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+  #c3d:active{cursor:grabbing}
+  .bar input[type=range]{width:140px;accent-color:var(--kraft)}
+  .help3d{position:absolute;right:10px;bottom:8px;color:#8b8f97;font-size:11px;pointer-events:none}
+  details{margin-top:6px} summary{cursor:pointer;color:var(--kraft2);font-size:12.5px}
+  details ol{padding-left:18px;margin:6px 0;color:var(--dim);font-size:12px}
+  @media (max-width:900px){
+    body{grid-template-columns:1fr;height:auto;overflow:auto}
+    aside{border-right:0;border-bottom:1px solid var(--line)}
+    main{grid-template-rows:auto 60vh 60vh;overflow:visible}
+  }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Cardboard <span>Grid Divider</span></h1>
+  <div class="sub">Laser-cut slotted dividers · SVG output for LightBurn</div>
+
+  <div class="seg" id="seg-units">
+    <button data-units="mm">Millimeters</button><button data-units="in">Inches</button>
+  </div>
+
+  <fieldset>
+    <legend>Size</legend>
+    <div class="seg" id="seg-mode">
+      <button data-mode="box">Fit inside a box</button><button data-mode="cell">Set cell size</button>
+    </div>
+    <div class="field mode-box"><label for="f-L">Box inside length<small>X direction</small></label>
+      <div class="inp"><input id="f-L" data-key="L" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field mode-box"><label for="f-W">Box inside width<small>Y direction</small></label>
+      <div class="inp"><input id="f-W" data-key="W" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field mode-cell"><label for="f-cellL">Cell length<small>clear space, X</small></label>
+      <div class="inp"><input id="f-cellL" data-key="cellL" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field mode-cell"><label for="f-cellW">Cell width<small>clear space, Y</small></label>
+      <div class="inp"><input id="f-cellW" data-key="cellW" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field"><label for="f-H">Divider height</label>
+      <div class="inp"><input id="f-H" data-key="H" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="hint">Inch fields accept fractions like <code>3 1/2</code> or <code>5/32</code>; add <code>mm</code> or <code>in</code> to override units.</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Insert pieces</legend>
+    <div class="field"><label for="f-nB">Dividers across the length<small>"B" pieces, slots down</small></label>
+      <div class="inp"><input id="f-nB" data-key="nB" data-kind="int" inputmode="numeric"><span class="u">pcs</span></div></div>
+    <div class="ro" id="ro-x"></div>
+    <div class="field"><label for="f-nA">Dividers across the width<small>"A" pieces, slots up</small></label>
+      <div class="inp"><input id="f-nA" data-key="nA" data-kind="int" inputmode="numeric"><span class="u">pcs</span></div></div>
+    <div class="ro" id="ro-y"></div>
+    <label class="check"><input type="checkbox" data-key="frame" data-kind="bool"> Add an interlocking outer frame (free-standing)</label>
+    <div class="field frame-only"><label for="f-ov">Frame corner overhang<small>ends stick out past corners</small></label>
+      <div class="inp"><input id="f-ov" data-key="overhang" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Cardboard</legend>
+    <div class="field wide"><select id="f-tSel" data-key="tSel" data-kind="select"></select></div>
+    <div class="field t-other"><label for="f-tCustom">Custom thickness</label>
+      <div class="inp"><input id="f-tCustom" data-key="tCustom" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="hint">Measure your board with calipers; nominal flute sizes vary between suppliers. Lay the sheet so the <b>flutes run top-to-bottom</b> (parallel to the slots). The slots cut cleaner and the dividers stand stiffer.</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Fit &amp; cutting</legend>
+    <div class="field"><label for="f-sc">Slot clearance<small>added to slot width</small></label>
+      <div class="inp"><input id="f-sc" data-key="slotClear" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field"><label for="f-se">Extra slot depth<small>beyond half height</small></label>
+      <div class="inp"><input id="f-se" data-key="slotExtra" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field"><label for="f-cl">Box fit clearance<small>total, shortens pieces</small></label>
+      <div class="inp"><input id="f-cl" data-key="clearance" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field"><label for="f-lead">Slot lead-in chamfer<small>eases assembly, 0 = off</small></label>
+      <div class="inp"><input id="f-lead" data-key="leadIn" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field"><label for="f-kerf">Kerf compensation<small>beam width; 0 if using LightBurn offset</small></label>
+      <div class="inp"><input id="f-kerf" data-key="kerf" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Sheet / laser bed</legend>
+    <div class="field wide"><select id="f-preset" data-key="sheetPreset" data-kind="select"></select></div>
+    <div class="field"><label for="f-sw">Sheet width (X)</label>
+      <div class="inp"><input id="f-sw" data-key="sheetW" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field"><label for="f-sh">Sheet height (Y)</label>
+      <div class="inp"><input id="f-sh" data-key="sheetH" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field"><label for="f-mg">Edge margin</label>
+      <div class="inp"><input id="f-mg" data-key="margin" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+    <div class="field"><label for="f-gap">Gap between parts</label>
+      <div class="inp"><input id="f-gap" data-key="gap" data-kind="len" inputmode="decimal"><span class="u"></span></div></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Layers (LightBurn colors)</legend>
+    <div class="field"><label for="f-cc">Cut layer</label><select id="f-cc" data-key="cutColor" data-kind="select"></select></div>
+    <div class="field"><label for="f-ec">Engrave / text layer</label><select id="f-ec" data-key="engColor" data-kind="select"></select></div>
+    <label class="check"><input type="checkbox" data-key="labels" data-kind="bool"> Engrave a label on each piece</label>
+    <label class="check"><input type="checkbox" data-key="info" data-kind="bool"> Engrave a grid info block</label>
+    <div class="hint">Text is drawn as single-stroke vector lines, not fonts. In LightBurn, set the text layer to <b>Line</b> mode at low power so it scores the surface without cutting through.</div>
+  </fieldset>
+
+  <details>
+    <summary>Assembly &amp; LightBurn tips</summary>
+    <ol>
+      <li>Import the SVG (File → Import). The size is set in mm, so it imports at true scale.</li>
+      <li>Set the cut layer to <b>Line</b>, with enough power to cut through. Set the text layer to <b>Line</b> at low power, or turn its output off.</li>
+      <li>Stand the <b>A</b> pieces on edge with slots facing up. Push each <b>B</b> piece down onto them with slots facing down.</li>
+      <li>If the joints are too tight, increase slot clearance by 0.1–0.2 mm. If they're too loose, reduce it.</li>
+    </ol>
+  </details>
+</aside>
+
+<main>
+  <header>
+    <div class="stats" id="stats"></div>
+    <div class="dl">
+      <button class="btn" id="dl-sheet">Download sheet SVG</button>
+      <button class="btn alt" id="dl-all">All sheets (.zip)</button>
+    </div>
+    <div class="msgs" id="msgs"></div>
+  </header>
+
+  <section>
+    <div class="bar">
+      <span class="title">2D cut layout</span>
+      <div class="tabs" id="sheet-tabs"></div>
+      <div class="legend"><span><i id="lg-cut"></i>Cut</span><span><i id="lg-eng"></i>Engrave</span><span id="sheet-dim"></span></div>
+    </div>
+    <div id="preview2d"></div>
+  </section>
+
+  <section>
+    <div class="bar">
+      <span class="title">3D assembled preview</span>
+      <label>Explode <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></label>
+      <label class="check" style="margin:0"><input type="checkbox" id="showBox" checked> Show box</label>
+      <button class="btn alt" id="reset3d" style="padding:3px 9px;font-size:12px">Reset view</button>
+    </div>
+    <div id="wrap3d"><canvas id="c3d"></canvas><div class="help3d">drag to orbit · right-drag / shift-drag to pan · wheel to zoom</div></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* =========================================================================
+   Constants & state
+   ========================================================================= */
+const IN = 25.4;
+const KEY = 'cardboard-grid-v1';
+const THICKNESSES = [
+  {mm:0.8, name:'F-flute (micro)',      inch:'1/32"'},
+  {mm:1.6, name:'E-flute',              inch:'1/16"'},
+  {mm:3.0, name:'B-flute',              inch:'≈1/8"'},
+  {mm:4.0, name:'C-flute (std. box)',   inch:'5/32"'},
+  {mm:4.8, name:'A-flute',              inch:'3/16"'},
+  {mm:6.5, name:'BC double-wall',       inch:'≈1/4"'},
+];
+const LB_COLORS = [
+  ['#000000','00 Black'],['#0000FF','01 Blue'],['#FF0000','02 Red'],['#00E000','03 Green'],
+  ['#D0D000','04 Yellow'],['#FF8000','05 Orange'],['#00E0E0','06 Cyan'],['#FF00FF','07 Magenta'],
+];
+const PRESETS = [
+  ['custom','Custom size', 0, 0],
+  ['300x200','300 × 200 mm', 300, 200],
+  ['400x400','400 × 400 mm', 400, 400],
+  ['600x400','600 × 400 mm', 600, 400],
+  ['12x20','12 × 20 in', 12*IN, 20*IN],
+  ['19.5x11','19.5 × 11 in (Glowforge)', 19.5*IN, 11*IN],
+  ['24x18','24 × 18 in', 24*IN, 18*IN],
+  ['32x20','32 × 20 in', 32*IN, 20*IN],
+];
+const DEFAULTS = {
+  units:'mm', mode:'box', L:300, W:200, cellL:50, cellW:50, H:60, nB:4, nA:3,
+  frame:false, overhang:8, tSel:'4', tCustom:4,
+  slotClear:0.2, slotExtra:0.5, clearance:2, leadIn:0, kerf:0,
+  sheetPreset:'600x400', sheetW:600, sheetH:400, margin:5, gap:4,
+  cutColor:'#FF0000', engColor:'#0000FF', labels:true, info:true,
+};
+let S = (() => { try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch(e) { return {...DEFAULTS}; } })();
+let currentSheet = 0;
+let LAST = null; // last computed result
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const r3 = v => Math.round(v * 1000) / 1000;
+
+/* =========================================================================
+   Units
+   ========================================================================= */
+function fmtInput(mm){ const v = S.units === 'in' ? mm / IN : mm; return String(+v.toFixed(S.units === 'in' ? 4 : 2)); }
+function fmt(mm){ return S.units === 'in' ? (+(mm / IN).toFixed(3)) + '″' : (+mm.toFixed(1)) + ' mm'; }
+function fmtTxt(mm){ return S.units === 'in' ? (+(mm / IN).toFixed(3)) + '"' : (+mm.toFixed(1)) + 'MM'; }
+function parseLength(str){
+  let s = String(str).trim().toLowerCase();
+  if (!s) return NaN;
+  let unit = S.units;
+  const m = s.match(/(mm|cm|inches|inch|in|"|″)$/);
+  if (m){ s = s.slice(0, -m[1].length).trim(); unit = m[1] === 'mm' ? 'mm' : m[1] === 'cm' ? 'cm' : 'in'; }
+  let v, g;
+  if ((g = s.match(/^(\d+(?:\.\d+)?)[\s-]+(\d+)\/(\d+)$/))) v = +g[1] + g[2] / g[3];
+  else if ((g = s.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/))) v = g[1] / g[2];
+  else if (/^(\d+\.?\d*|\.\d+)$/.test(s)) v = parseFloat(s);
+  else return NaN;
+  if (!isFinite(v)) return NaN;
+  return unit === 'mm' ? v : unit === 'cm' ? v * 10 : v * IN;
+}
+const thickness = () => S.tSel === 'other' ? S.tCustom : parseFloat(S.tSel);
+
+/* =========================================================================
+   Single-stroke vector font (cap height 6 units, advance 5.6)
+   Each glyph: list of polylines [x0,y0,x1,y1,...], y up.
+   ========================================================================= */
+const FONT = {
+  '0':[[1,0,0,1,0,5,1,6,3,6,4,5,4,1,3,0,1,0],[0.4,0.8,3.6,5.2]],
+  '1':[[1,5,2,6,2,0],[1,0,3,0]],
+  '2':[[0,5,1,6,3,6,4,5,4,4,0,0,4,0]],
+  '3':[[0,5,1,6,3,6,4,5,4,4,3,3,4,2,4,1,3,0,1,0,0,1],[1.5,3,3,3]],
+  '4':[[3,0,3,6,0,2,4,2]],
+  '5':[[4,6,0,6,0,3.4,3,3.4,4,2.4,4,1,3,0,1,0,0,1]],
+  '6':[[4,5,3,6,1,6,0,5,0,1,1,0,3,0,4,1,4,2.4,3,3.4,1,3.4,0,2.4]],
+  '7':[[0,6,4,6,1.2,0]],
+  '8':[[1,3.2,0,4.2,0,5,1,6,3,6,4,5,4,4.2,3,3.2,1,3.2,0,2.2,0,1,1,0,3,0,4,1,4,2.2,3,3.2]],
+  '9':[[0,1,1,0,3,0,4,1,4,5,3,6,1,6,0,5,0,3.6,1,2.6,3,2.6,4,3.6]],
+  'A':[[0,0,2,6,4,0],[0.7,2.1,3.3,2.1]],
+  'B':[[0,0,0,6,3,6,4,5,4,4,3,3.1,0,3.1],[3,3.1,4,2.1,4,1,3,0,0,0]],
+  'C':[[4,5,3,6,1,6,0,5,0,1,1,0,3,0,4,1]],
+  'D':[[0,0,0,6,2,6,4,4,4,2,2,0,0,0]],
+  'E':[[4,6,0,6,0,0,4,0],[0,3,3,3]],
+  'F':[[4,6,0,6,0,0],[0,3,3,3]],
+  'G':[[4,5,3,6,1,6,0,5,0,1,1,0,3,0,4,1,4,3,2.2,3]],
+  'H':[[0,0,0,6],[4,0,4,6],[0,3,4,3]],
+  'I':[[1,6,3,6],[2,6,2,0],[1,0,3,0]],
+  'J':[[4,6,4,1,3,0,1,0,0,1]],
+  'K':[[0,0,0,6],[4,6,0,2],[1.33,3.33,4,0]],
+  'L':[[0,6,0,0,4,0]],
+  'M':[[0,0,0,6,2,3,4,6,4,0]],
+  'N':[[0,0,0,6,4,0,4,6]],
+  'O':[[1,0,0,1,0,5,1,6,3,6,4,5,4,1,3,0,1,0]],
+  'P':[[0,0,0,6,3,6,4,5,4,4,3,3,0,3]],
+  'Q':[[1,0,0,1,0,5,1,6,3,6,4,5,4,1,3,0,1,0],[2.5,1.5,4,-0.5]],
+  'R':[[0,0,0,6,3,6,4,5,4,4,3,3,0,3],[2,3,4,0]],
+  'S':[[4,5,3,6,1,6,0,5,0,4,1,3,3,3,4,2,4,1,3,0,1,0,0,1]],
+  'T':[[0,6,4,6],[2,6,2,0]],
+  'U':[[0,6,0,1,1,0,3,0,4,1,4,6]],
+  'V':[[0,6,2,0,4,6]],
+  'W':[[0,6,1,0,2,4,3,0,4,6]],
+  'X':[[0,0,4,6],[0,6,4,0]],
+  'Y':[[0,6,2,3,4,6],[2,3,2,0]],
+  'Z':[[0,6,4,6,0,0,4,0]],
+  '.':[[1.7,0,2.3,0,2.3,0.6,1.7,0.6,1.7,0]],
+  ',':[[2.3,0.6,2.3,0,1.6,-1]],
+  '-':[[1,3,3,3]],
+  '+':[[2,1.5,2,4.5],[0.5,3,3.5,3]],
+  '=':[[0.5,2,3.5,2],[0.5,4,3.5,4]],
+  '/':[[0.5,0,3.5,6]],
+  ':':[[1.7,1,2.3,1,2.3,1.6,1.7,1.6,1.7,1],[1.7,4,2.3,4,2.3,4.6,1.7,4.6,1.7,4]],
+  '(':[[3,6.5,2,5.5,1.5,3,2,0.5,3,-0.5]],
+  ')':[[1,6.5,2,5.5,2.5,3,2,0.5,1,-0.5]],
+  '×':[[0.8,1.2,3.2,4.2],[0.8,4.2,3.2,1.2]],
+  '"':[[1.4,6,1.4,4.4],[2.6,6,2.6,4.4]],
+  "'":[[2,6,2,4.4]],
+  '#':[[1,0,1.6,6],[2.4,0,3,6],[0,2,4,2],[0,4,4,4]],
+  '·':[[1.7,2.7,2.3,2.7,2.3,3.3,1.7,3.3,1.7,2.7]],
+};
+const ADV = 5.6;
+function textWidth(str, size){ return str.length ? (str.length * ADV - 1.6) * size / 6 : 0; }
+// returns polylines in SVG coords (y down). (x,y) = left baseline.
+function textPolys(str, x, y, size){
+  const k = size / 6, out = [];
+  [...str.toUpperCase()].forEach((ch, i) => {
+    const g = FONT[ch]; if (!g) return;
+    const ox = x + i * ADV * k;
+    for (const pl of g){
+      const pts = [];
+      for (let j = 0; j < pl.length; j += 2) pts.push([ox + pl[j] * k, y - pl[j + 1] * k]);
+      out.push(pts);
+    }
+  });
+  return out;
+}
+
+/* =========================================================================
+   Geometry model
+   ========================================================================= */
+function computeModel(){
+  const t = thickness(), H = S.H, frame = S.frame, ov = frame ? S.overhang : 0, c = S.clearance;
+  const nB = S.nB, nA = S.nA;
+  const cellsX = nB + 1, cellsY = nA + 1;
+  const errors = [], warnings = [];
+  let spanX, spanY, cellX, cellY;
+  if (!(t > 0)) errors.push('Cardboard thickness must be greater than 0.');
+  if (!(H > 0)) errors.push('Divider height must be greater than 0.');
+  if (S.mode === 'box'){
+    spanX = frame ? S.L - c - 2 * t - 2 * ov : S.L;
+    spanY = frame ? S.W - c - 2 * t - 2 * ov : S.W;
+    cellX = (spanX - nB * t) / cellsX;
+    cellY = (spanY - nA * t) / cellsY;
+  } else {
+    cellX = S.cellL; cellY = S.cellW;
+    spanX = cellsX * cellX + nB * t;
+    spanY = cellsY * cellY + nA * t;
+  }
+  if (!(cellX > 0) || !(cellY > 0)) errors.push('The cells come out to zero or negative size. Use fewer dividers, thinner board, or a bigger box.');
+  // centerlines; origin = inner face of box wall / frame
+  const xs = [], ys = [];
+  for (let i = 1; i <= nB; i++) xs.push(i * (cellX + t) - t / 2);
+  for (let j = 1; j <= nA; j++) ys.push(j * (cellY + t) - t / 2);
+  let ax0, ax1, by0, by1;
+  if (frame){
+    xs.unshift(-t / 2); xs.push(spanX + t / 2);
+    ys.unshift(-t / 2); ys.push(spanY + t / 2);
+    ax0 = -t - ov; ax1 = spanX + t + ov; by0 = -t - ov; by1 = spanY + t + ov;
+  } else {
+    ax0 = c / 2; ax1 = spanX - c / 2; by0 = c / 2; by1 = spanY - c / 2;
+  }
+  const slotW = t + S.slotClear;
+  const depth = H / 2 + S.slotExtra;
+  if (S.slotExtra >= H / 2) errors.push('Extra slot depth is too large. It has to be less than half the divider height.');
+  if (S.slotClear >= Math.min(cellX, cellY)) errors.push('Slot clearance is larger than a cell, so neighboring slots would merge.');
+  if (frame && ov - S.slotClear / 2 < 1) errors.push('Frame overhang is too small: the corner slots would cut through the piece ends.');
+  else if (frame && ov < t) warnings.push('A frame overhang smaller than the board thickness gives fragile corners.');
+  if (nA + nB === 0 && !frame) errors.push('Add at least one divider.');
+  if (nA === 0 && !frame && nB > 0) warnings.push('No width dividers, so the B pieces have nothing to lock into and will simply stand loose.');
+  if (nB === 0 && !frame && nA > 0) warnings.push('No length dividers, so the A pieces have nothing to lock into and will simply stand loose.');
+  const minCell = Math.min(cellX, cellY);
+  const leadIn = Math.max(0, Math.min(S.leadIn, (minCell - S.slotClear) / 2 - 0.3, (H - depth) * 0.5, frame ? ov - S.slotClear / 2 - 0.5 : Infinity));
+  if (S.leadIn > 0 && leadIn < S.leadIn - 1e-6) warnings.push('The lead-in chamfer was reduced to ' + fmt(leadIn) + ' to fit between the slots.');
+  if (H < 4 * t) warnings.push('The dividers are very short compared with the board thickness, so the joints may be weak.');
+
+  const pieces = [];
+  const lenA = ax1 - ax0, lenB = by1 - by0;
+  ys.forEach((y, i) => pieces.push({id:'A' + (i + 1), group:'A', len:lenA, H, depth, fromTop:true, slots:xs.map(x => x - ax0), pos:y}));
+  xs.forEach((x, i) => pieces.push({id:'B' + (i + 1), group:'B', len:lenB, H, depth, fromTop:false, slots:ys.map(y => y - by0), pos:x}));
+
+  return { t, H, frame, ov, c, nA, nB, cellsX, cellsY, cellX, cellY, spanX, spanY, xs, ys, ax0, ax1, by0, by1,
+           slotW, depth, leadIn, kerf: S.kerf, pieces, errors, warnings,
+           footX: frame ? ax1 - ax0 : spanX, footY: frame ? by1 - by0 : spanY };
+}
+
+/* Outline of one piece, local SVG coords (y down, top edge = 0), kerf applied. */
+function pieceOutline(pc, m){
+  const h = m.kerf / 2, H = pc.H, L = pc.len, sw = m.slotW, d = pc.depth, ch = m.leadIn;
+  const pts = [[-h, -h]];
+  for (const s of [...pc.slots].sort((a, b) => a - b)){
+    const sl = s - sw / 2 + h, sr = s + sw / 2 - h, yb = d - h;
+    if (ch > 0) pts.push([sl - ch, -h], [sl, -h + ch]); else pts.push([sl, -h]);
+    pts.push([sl, yb], [sr, yb]);
+    if (ch > 0) pts.push([sr, -h + ch], [sr + ch, -h]); else pts.push([sr, -h]);
+  }
+  pts.push([L + h, -h], [L + h, H + h], [-h, H + h]);
+  if (!pc.fromTop) for (const p of pts) p[1] = H - p[1];
+  return pts;
+}
+
+function pieceLabel(pc, m){
+  // solid half: A pieces -> lower half, B pieces -> upper half
+  const solid = pc.H - pc.depth;
+  let size = Math.min(6, solid * 0.42, pc.H * 0.18);
+  const full = `${pc.id}  ${fmtTxt(pc.len)} × ${fmtTxt(pc.H)}`;
+  let str = full;
+  const maxW = pc.len - 6;
+  if (textWidth(str, size) > maxW) size = Math.max(maxW / textWidth(str, 1), 0);
+  if (size < 1.8){ str = pc.id; size = Math.min(6, solid * 0.42, pc.H * 0.18, maxW / textWidth(str, 1)); }
+  if (size < 1.2) return [];
+  const w = textWidth(str, size);
+  const cy = pc.fromTop ? pc.H - solid / 2 : solid / 2;
+  return textPolys(str, pc.len / 2 - w / 2, cy + size / 2, size);
+}
+
+function infoLines(m){
+  const L = [
+    `GRID DIVIDER ${m.cellsX} × ${m.cellsY} CELLS`,
+    `CELL ${fmtTxt(m.cellX)} × ${fmtTxt(m.cellY)}  H ${fmtTxt(m.H)}`,
+    `BOARD ${fmtTxt(m.t)}  SLOT ${fmtTxt(m.slotW)}${m.kerf ? '  KERF ' + fmtTxt(m.kerf) : ''}`,
+    m.frame ? `FRAMED · FOOTPRINT ${fmtTxt(m.footX)} × ${fmtTxt(m.footY)}` : `FITS BOX ${fmtTxt(m.spanX)} × ${fmtTxt(m.spanY)}`,
+    `A: ${m.ys.length} PCS SLOTS UP · B: ${m.xs.length} PCS SLOTS DOWN`,
+  ];
+  return L;
+}
+
+/* =========================================================================
+   Nesting (shelf packing)
+   ========================================================================= */
+function pack(items, W, H, margin, gap){
+  const uw = W - 2 * margin, uh = H - 2 * margin, eps = 1e-6;
+  const sheets = [], skipped = [], oversize = [];
+  const newSheet = () => { const s = {rows:[], nextY:0, items:[]}; sheets.push(s); return s; };
+  const sorted = [...items].sort((a, b) => (a.optional - b.optional) || (b.h - a.h) || (b.w - a.w));
+  for (const it of sorted){
+    let placed = false;
+    for (const s of sheets){
+      for (const r of s.rows){
+        if (it.h <= r.h + eps && r.x + it.w <= uw + eps){
+          s.items.push({...it, x: margin + r.x, y: margin + r.y}); r.x += it.w + gap; placed = true; break;
+        }
+      }
+      if (placed) break;
+      if (s.nextY + it.h <= uh + eps && it.w <= uw + eps){
+        s.rows.push({y:s.nextY, h:it.h, x:it.w + gap});
+        s.items.push({...it, x: margin, y: margin + s.nextY});
+        s.nextY += it.h + gap; placed = true; break;
+      }
+    }
+    if (placed) continue;
+    if (it.optional){ skipped.push(it); continue; }
+    const s = newSheet();
+    if (it.w > uw + eps || it.h > uh + eps) oversize.push(it);
+    s.rows.push({y:0, h:it.h, x:it.w + gap});
+    s.items.push({...it, x: margin, y: margin});
+    s.nextY = it.h + gap;
+  }
+  return {sheets, skipped, oversize};
+}
+
+/* =========================================================================
+   SVG generation
+   ========================================================================= */
+const n3 = v => (Math.round(v * 1000) / 1000).toString();
+function polyD(pts, closed){ return 'M' + pts.map(p => n3(p[0]) + ' ' + n3(p[1])).join(' L') + (closed ? ' Z' : ''); }
+function perimeter(pts, closed){
+  let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]);
+  if (closed) L += Math.hypot(pts[0][0] - pts.at(-1)[0], pts[0][1] - pts.at(-1)[1]);
+  return L;
+}
+
+function buildLayout(m){
+  const h = m.kerf / 2;
+  const items = m.pieces.map(pc => ({kind:'piece', pc, w: pc.len + 2 * h, h: pc.H + 2 * h, optional:false}));
+  let info = null;
+  if (S.info){
+    const lines = infoLines(m), size = 3.2, lh = size * 1.75;
+    const w = Math.max(...lines.map(l => textWidth(l, size))) ;
+    info = {kind:'info', lines, size, lh, w: w + 2, h: lines.length * lh + 1, optional:true};
+    items.push(info);
+  }
+  const res = pack(items, S.sheetW, S.sheetH, S.margin, S.gap);
+  let cutLen = 0;
+  const sheets = res.sheets.map((s) => {
+    const cut = [], eng = [];
+    for (const it of s.items){
+      if (it.kind === 'piece'){
+        const ox = it.x + h, oy = it.y + h;
+        const outline = pieceOutline(it.pc, m).map(p => [p[0] + ox, p[1] + oy]);
+        cut.push(outline); cutLen += perimeter(outline, true);
+        if (S.labels) for (const pl of pieceLabel(it.pc, m)) eng.push(pl.map(p => [p[0] + ox, p[1] + oy]));
+      } else {
+        it.lines.forEach((ln, i) => eng.push(...textPolys(ln, it.x + 1, it.y + (i + 1) * it.lh - (it.lh - it.size) / 2 , it.size)));
+      }
+    }
+    return {cut, eng, items: s.items};
+  });
+  return {sheets, skippedInfo: res.skipped.length > 0, oversize: res.oversize};
+}
+
+function sheetSVG(sheet, forPreview){
+  const W = S.sheetW, H = S.sheetH;
+  const sw = forPreview ? 'stroke-width="1.3" vector-effect="non-scaling-stroke"' : 'stroke-width="0.1"';
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" width="${n3(W)}mm" height="${n3(H)}mm" viewBox="0 0 ${n3(W)} ${n3(H)}">\n`;
+  if (forPreview){
+    s += `<rect x="0" y="0" width="${n3(W)}" height="${n3(H)}" fill="#d8b98c" stroke="#8a6a3e" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    s += `<rect x="${n3(S.margin)}" y="${n3(S.margin)}" width="${n3(W - 2*S.margin)}" height="${n3(H - 2*S.margin)}" fill="none" stroke="#a07f52" stroke-dasharray="4 4" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    // piece fills to make them read as parts
+    s += `<g fill="#e9d2ad" stroke="none">` + sheet.cut.map(p => `<path d="${polyD(p, true)}"/>`).join('') + `</g>`;
+  } else {
+    s += `<title>Cardboard grid divider — cut layer ${S.cutColor}, engrave layer ${S.engColor}</title>\n`;
+  }
+  s += `<g id="cut" fill="none" stroke="${S.cutColor}" ${sw} stroke-linejoin="miter">\n`;
+  for (const p of sheet.cut) s += `<path d="${polyD(p, true)}"/>\n`;
+  s += `</g>\n`;
+  if (sheet.eng.length){
+    s += `<g id="engrave" fill="none" stroke="${S.engColor}" ${sw} stroke-linecap="round" stroke-linejoin="round">\n`;
+    for (const p of sheet.eng) s += `<path d="${polyD(p, false)}"/>\n`;
+    s += `</g>\n`;
+  }
+  return s + `</svg>\n`;
+}
+
+/* =========================================================================
+   Minimal ZIP (store) for multi-sheet download
+   ========================================================================= */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b){ let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files){
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  for (const f of files){
+    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+    lh.setUint16(10, 0, true); lh.setUint16(12, 33, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 33, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint16(30, 0, true); ch.setUint16(32, 0, true); ch.setUint16(34, 0, true); ch.setUint16(36, 0, true);
+    ch.setUint32(38, 0, true); ch.setUint32(42, offset, true);
+    central.push(ch.buffer, name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((a, b) => a + b.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], {type:'application/zip'});
+}
+function download(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function baseName(m){
+  return `grid-${m.cellsX}x${m.cellsY}-${S.units === 'in' ? (+(m.cellX/IN).toFixed(2)) + 'x' + (+(m.cellY/IN).toFixed(2)) + 'in' : Math.round(m.cellX) + 'x' + Math.round(m.cellY) + 'mm'}`;
+}
+
+/* =========================================================================
+   Minimal WebGL 3D viewer
+   ========================================================================= */
+const V3 = (() => {
+  const canvas = $('#c3d');
+  const gl = canvas.getContext('webgl', {antialias:true});
+  const cam = {yaw:-0.7, pitch:0.62, zoom:1, panX:0, panY:0, fit:400};
+  let tri = null, lin = null, triN = 0, linN = 0, target = [0,0,0], queued = false;
+  if (!gl){ canvas.parentElement.insertAdjacentHTML('beforeend', '<div style="padding:20px;color:#aaa">WebGL is not available in this browser.</div>'); return {set(){}, draw(){}, reset(){}}; }
+  const vs = `attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform mat4 M;varying vec3 vn;varying vec3 vc;
+    void main(){gl_Position=M*vec4(p,1.);vn=n;vc=c;}`;
+  const fs = `precision mediump float;varying vec3 vn;varying vec3 vc;uniform float lit;
+    void main(){vec3 N=normalize(vn);
+      float d=0.38+0.55*max(dot(N,normalize(vec3(0.45,0.85,0.35))),0.)+0.22*max(dot(N,normalize(vec3(-0.6,0.35,-0.7))),0.);
+      gl_FragColor=vec4(mix(vc,vc*d,lit),1.);}`;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+  const aP = gl.getAttribLocation(prog, 'p'), aN = gl.getAttribLocation(prog, 'n'), aC = gl.getAttribLocation(prog, 'c');
+  const uM = gl.getUniformLocation(prog, 'M'), uLit = gl.getUniformLocation(prog, 'lit');
+  tri = gl.createBuffer(); lin = gl.createBuffer();
+
+  function persp(f, a, n, fa){ const t = 1 / Math.tan(f / 2); return [t/a,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0]; }
+  function lookAt(e, c, u){
+    const sub = (a,b) => [a[0]-b[0],a[1]-b[1],a[2]-b[2]], norm = a => { const l = Math.hypot(...a); return a.map(v => v/l); };
+    const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]], dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x);
+    return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -dot(x,e),-dot(y,e),-dot(z,e),1];
+  }
+  function mul(a, b){ const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++){ let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+j] * b[i*4+k]; o[i*4+j] = s; } return o; }
+
+  function draw(){
+    queued = false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.round(canvas.clientWidth * dpr)), h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+    if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    const dist = cam.fit * cam.zoom;
+    const fwd = [Math.cos(cam.pitch) * Math.sin(cam.yaw), Math.sin(cam.pitch), Math.cos(cam.pitch) * Math.cos(cam.yaw)];
+    const right = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
+    const up = [-Math.sin(cam.pitch) * Math.sin(cam.yaw), Math.cos(cam.pitch), -Math.sin(cam.pitch) * Math.cos(cam.yaw)];
+    const tg = [0,1,2].map(i => target[i] + right[i] * cam.panX + up[i] * cam.panY);
+    const eye = [0,1,2].map(i => tg[i] + fwd[i] * dist);
+    const M = mul(persp(0.7, w / h, dist * 0.02, dist * 20), lookAt(eye, tg, [0,1,0]));
+    gl.useProgram(prog); gl.uniformMatrix4fv(uM, false, new Float32Array(M));
+    const bind = buf => { gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 3, gl.FLOAT, false, 36, 0);
+      gl.enableVertexAttribArray(aN); gl.vertexAttribPointer(aN, 3, gl.FLOAT, false, 36, 12);
+      gl.enableVertexAttribArray(aC); gl.vertexAttribPointer(aC, 3, gl.FLOAT, false, 36, 24); };
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 1);
+    if (triN){ bind(tri); gl.uniform1f(uLit, 1); gl.drawArrays(gl.TRIANGLES, 0, triN); }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    if (linN){ bind(lin); gl.uniform1f(uLit, 0); gl.drawArrays(gl.LINES, 0, linN); }
+  }
+  const req = () => { if (!queued){ queued = true; requestAnimationFrame(draw); } };
+  function set(tris, lines, fit, tgt){
+    gl.bindBuffer(gl.ARRAY_BUFFER, tri); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tris), gl.STATIC_DRAW); triN = tris.length / 9;
+    gl.bindBuffer(gl.ARRAY_BUFFER, lin); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lines), gl.STATIC_DRAW); linN = lines.length / 9;
+    cam.fit = fit; target = tgt; req();
+  }
+  // interaction
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); drag = {x:e.clientX, y:e.clientY, pan: e.button === 2 || e.shiftKey}; });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+    if (drag.pan){ const k = cam.fit * cam.zoom / canvas.clientHeight * 0.75; cam.panX -= dx * k; cam.panY += dy * k; }
+    else { cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.45, Math.min(1.45, cam.pitch + dy * 0.008)); }
+    req();
+  });
+  canvas.addEventListener('pointerup', () => drag = null);
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(0.15, Math.min(6, cam.zoom * Math.exp(e.deltaY * 0.0012))); req(); }, {passive:false});
+  canvas.addEventListener('dblclick', () => reset());
+  function reset(){ cam.yaw = -0.7; cam.pitch = 0.62; cam.zoom = 1; cam.panX = cam.panY = 0; req(); }
+  new ResizeObserver(req).observe(canvas);
+  return {set, draw: req, reset, cam};
+})();
+
+function build3D(m){
+  const T = [], Ln = [];
+  const explode = +$('#explode').value, showBox = $('#showBox').checked;
+  const cx = m.frame ? (m.ax0 + m.ax1) / 2 : m.spanX / 2, cz = m.frame ? (m.by0 + m.by1) / 2 : m.spanY / 2;
+  const FACES = [[0,4,6,2,[-1,0,0]],[1,3,7,5,[1,0,0]],[0,1,5,4,[0,-1,0]],[2,6,7,3,[0,1,0]],[0,2,3,1,[0,0,-1]],[4,5,7,6,[0,0,1]]];
+  function box(x0, x1, y0, y1, z0, z1, col, ecol){
+    if (x1 - x0 < 1e-6 || y1 - y0 < 1e-6 || z1 - z0 < 1e-6) return;
+    const v = i => [(i & 1 ? x1 : x0) - cx, (i & 2 ? y1 : y0), (i & 4 ? z1 : z0) - cz];
+    for (const [a, b, c, d, n] of FACES) for (const i of [a, b, c, a, c, d]) T.push(...v(i), ...n, ...col);
+    if (ecol) for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) if (!(i & bit)) Ln.push(...v(i), 0,1,0, ...ecol, ...v(i | bit), 0,1,0, ...ecol);
+  }
+  const colA = [0.83,0.66,0.44], colB = [0.76,0.58,0.37], edge = [0.33,0.23,0.12];
+  const sw = m.slotW, t = m.t, H = m.H, d = m.depth;
+  const lift = explode * H * 1.15;
+  // A pieces: along X at z = pos, slots from top at xs
+  for (const pc of m.pieces){
+    const isA = pc.group === 'A';
+    const a0 = isA ? m.ax0 : m.by0;
+    const cuts = pc.slots.map(s => [a0 + s - sw / 2, a0 + s + sw / 2]).sort((p, q) => p[0] - q[0]);
+    let cur = a0; const segs = [];
+    for (const [s0, s1] of cuts){ segs.push([cur, s0, false]); segs.push([s0, s1, true]); cur = s1; }
+    segs.push([cur, a0 + pc.len, false]);
+    for (const [u0, u1, slot] of segs){
+      const y0 = isA ? 0 : (slot ? d : 0) + lift;
+      const y1 = isA ? (slot ? H - d : H) : H + lift;
+      if (isA) box(u0, u1, y0, y1, pc.pos - t / 2, pc.pos + t / 2, colA, edge);
+      else box(pc.pos - t / 2, pc.pos + t / 2, y0, y1, u0, u1, colB, edge);
+    }
+  }
+  if (showBox){
+    const pad = m.frame ? 6 : 0;
+    const bx0 = m.frame ? m.ax0 - pad : 0, bx1 = m.frame ? m.ax1 + pad : m.spanX;
+    const bz0 = m.frame ? m.by0 - pad : 0, bz1 = m.frame ? m.by1 + pad : m.spanY;
+    box(bx0, bx1, -Math.max(1.5, t), 0, bz0, bz1, [0.24,0.26,0.30], null);
+    if (!m.frame){
+      const wc = [0.55,0.62,0.72], hh = H * 1.12, P = (x, y, z) => [x - cx, y, z - cz];
+      const corners = [[bx0,bz0],[bx1,bz0],[bx1,bz1],[bx0,bz1]];
+      for (let i = 0; i < 4; i++){
+        const [x, z] = corners[i], [x2, z2] = corners[(i + 1) % 4];
+        Ln.push(...P(x, 0, z), 0,1,0, ...wc, ...P(x, hh, z), 0,1,0, ...wc);
+        Ln.push(...P(x, hh, z), 0,1,0, ...wc, ...P(x2, hh, z2), 0,1,0, ...wc);
+      }
+    }
+  }
+  const R = 0.5 * Math.hypot(m.footX, m.footY, H * 2);
+  V3.set(T, Ln, R / Math.sin(0.35) * 0.78, [0, H * (0.2 + explode * 0.5), 0]);
+}
+
+/* =========================================================================
+   UI wiring
+   ========================================================================= */
+function buildSelects(){
+  const tSel = $('#f-tSel');
+  tSel.innerHTML = THICKNESSES.map(o => {
+    const label = S.units === 'in' ? `${o.name} — ${o.inch} (${o.mm} mm)` : `${o.name} — ${o.mm} mm (${o.inch})`;
+    return `<option value="${o.mm}">${label}</option>`;
+  }).join('') + `<option value="other">Other (custom thickness)…</option>`;
+  $('#f-preset').innerHTML = PRESETS.map(p => `<option value="${p[0]}">${p[1]}</option>`).join('');
+  const cols = LB_COLORS.map(c => `<option value="${c[0]}">${c[1]}</option>`).join('');
+  $('#f-cc').innerHTML = cols; $('#f-ec').innerHTML = cols;
+}
+
+function syncInputs(){
+  for (const el of $$('[data-key]')){
+    const k = el.dataset.key, kind = el.dataset.kind;
+    if (kind === 'len') { if (document.activeElement !== el) el.value = fmtInput(S[k]); el.parentElement.classList.remove('bad'); }
+    else if (kind === 'int') { if (document.activeElement !== el) el.value = S[k]; }
+    else if (kind === 'bool') el.checked = !!S[k];
+    else if (kind === 'select') el.value = String(S[k]);
+  }
+  if (S.tSel !== 'other' && $('#f-tSel').value !== S.tSel){ // stored value not in list
+    S.tCustom = parseFloat(S.tSel) || S.tCustom; S.tSel = 'other'; $('#f-tSel').value = 'other';
+  }
+  $$('.u').forEach(u => { if (u.textContent !== 'pcs') u.textContent = S.units; });
+  $$('#seg-units button').forEach(b => b.classList.toggle('on', b.dataset.units === S.units));
+  $$('#seg-mode button').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+  $$('.mode-box').forEach(e => e.classList.toggle('hidden', S.mode !== 'box'));
+  $$('.mode-cell').forEach(e => e.classList.toggle('hidden', S.mode !== 'cell'));
+  $$('.frame-only').forEach(e => e.classList.toggle('hidden', !S.frame));
+  $$('.t-other').forEach(e => e.classList.toggle('hidden', S.tSel !== 'other'));
+}
+
+function onInput(el, commit){
+  const k = el.dataset.key, kind = el.dataset.kind;
+  if (kind === 'len'){
+    const v = parseLength(el.value);
+    const ok = isFinite(v) && v >= 0;
+    el.parentElement.classList.toggle('bad', !ok);
+    if (!ok) return;
+    S[k] = v;
+    if (commit) el.value = fmtInput(v);
+    if (k === 'sheetW' || k === 'sheetH') S.sheetPreset = 'custom';
+  } else if (kind === 'int'){
+    let v = parseInt(el.value, 10);
+    if (!isFinite(v) || v < 0) { if (commit) el.value = S[k]; return; }
+    v = Math.min(v, 60); S[k] = v; if (commit) el.value = v;
+  } else if (kind === 'bool') S[k] = el.checked;
+  else if (kind === 'select'){
+    S[k] = el.value;
+    if (k === 'sheetPreset' && el.value !== 'custom'){ const p = PRESETS.find(p => p[0] === el.value); S.sheetW = p[2]; S.sheetH = p[3]; }
+    if (k === 'tSel' && el.value === 'other' && !(S.tCustom > 0)) S.tCustom = 4;
+  }
+  syncInputs();
+  update();
+}
+
+function statHTML(label, value){ return `<div class="stat">${label}<b>${value}</b></div>`; }
+
+function update(){
+  try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) { /* storage blocked (sandboxed viewer) */ }
+  const m = computeModel();
+  const nPiecesX = m.xs.length, nPiecesY = m.ys.length;
+  $('#ro-x').textContent = `→ ${m.cellsX} cell${m.cellsX > 1 ? 's' : ''} along length` + (m.frame ? ` · ${nPiecesX} B pieces incl. 2 frame walls` : '');
+  $('#ro-y').textContent = `→ ${m.cellsY} cell${m.cellsY > 1 ? 's' : ''} along width` + (m.frame ? ` · ${nPiecesY} A pieces incl. 2 frame walls` : '');
+  const msgs = [];
+  m.errors.forEach(e => msgs.push(`<div class="e">✖ ${e}</div>`));
+  let layout = null;
+  if (!m.errors.length){
+    layout = buildLayout(m);
+    if (layout.oversize.length) msgs.push(`<div class="e">✖ Some pieces (${fmt(layout.oversize[0].w)} × ${fmt(layout.oversize[0].h)}) don't fit inside the sheet margins. Use a bigger sheet, or swap the sheet width and height.</div>`);
+    if (layout.skippedInfo) m.warnings.push('There was no free space for the info block, so it was left out.');
+  }
+  m.warnings.forEach(w => msgs.push(`<div class="w">⚠ ${w}</div>`));
+  $('#msgs').innerHTML = msgs.join('');
+  LAST = {m, layout};
+
+  // stats
+  const st = [];
+  if (!m.errors.length){
+    st.push(statHTML('Cells', `${m.cellsX} × ${m.cellsY} = ${m.cellsX * m.cellsY}`));
+    st.push(statHTML('Cell size (clear)', `${fmt(m.cellX)} × ${fmt(m.cellY)}`));
+    st.push(statHTML(m.frame ? 'Footprint (outside)' : (S.mode === 'box' ? 'Fits box (inside)' : 'Needs box (inside) ≥'), `${fmt(m.footX)} × ${fmt(m.footY)}`));
+    st.push(statHTML('Pieces A (slots up)', `${nPiecesY} × ${fmt(m.ax1 - m.ax0)}`));
+    st.push(statHTML('Pieces B (slots down)', `${nPiecesX} × ${fmt(m.by1 - m.by0)}`));
+    st.push(statHTML('Slot', `${fmt(m.slotW)} × ${fmt(m.depth)} deep`));
+    const cutLen = layout.sheets.reduce((a, s) => a + s.cut.reduce((b, p) => b + perimeter(p, true), 0), 0);
+    st.push(statHTML('Sheets · cut length', `${layout.sheets.length} · ${S.units === 'in' ? (cutLen / IN).toFixed(0) + '″' : (cutLen / 1000).toFixed(2) + ' m'}`));
+  }
+  $('#stats').innerHTML = st.join('');
+
+  // 2D
+  const n = layout ? layout.sheets.length : 0;
+  if (currentSheet >= n) currentSheet = Math.max(0, n - 1);
+  $('#sheet-tabs').innerHTML = n > 1 ? layout.sheets.map((_, i) => `<button data-sheet="${i}" class="${i === currentSheet ? 'on' : ''}">Sheet ${i + 1}</button>`).join('') : (n ? '<span>1 sheet</span>' : '');
+  $('#preview2d').innerHTML = n ? sheetSVG(layout.sheets[currentSheet], true) : '<div style="color:var(--dim)">Fix the errors above to see a preview.</div>';
+  $('#sheet-dim').textContent = `sheet ${fmt(S.sheetW)} × ${fmt(S.sheetH)}`;
+  $('#lg-cut').style.background = S.cutColor; $('#lg-eng').style.background = S.engColor;
+  $('#dl-sheet').disabled = !n; $('#dl-all').disabled = n < 2;
+  $('#dl-sheet').textContent = n > 1 ? `Download sheet ${currentSheet + 1} SVG` : 'Download SVG';
+
+  // 3D
+  if (!m.errors.length) build3D(m); else V3.set([], [], 400, [0,0,0]);
+}
+
+/* events */
+buildSelects();
+for (const el of $$('[data-key]')){
+  const kind = el.dataset.kind;
+  if (kind === 'len' || kind === 'int'){
+    el.addEventListener('input', () => onInput(el, false));
+    el.addEventListener('change', () => onInput(el, true));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
+  } else el.addEventListener('change', () => onInput(el, true));
+}
+$('#seg-units').addEventListener('click', e => { const u = e.target.dataset.units; if (!u || u === S.units) return; S.units = u; buildSelects(); syncInputs(); update(); });
+$('#seg-mode').addEventListener('click', e => {
+  const md = e.target.dataset.mode; if (!md || md === S.mode) return;
+  // carry the current geometry across modes so the grid doesn't jump
+  const m = computeModel();
+  if (!m.errors.length){
+    if (md === 'cell'){ S.cellL = m.cellX; S.cellW = m.cellY; }
+    else { S.L = m.frame ? m.footX + m.c : m.spanX; S.W = m.frame ? m.footY + m.c : m.spanY; }
+  }
+  S.mode = md; syncInputs(); update();
+});
+$('#sheet-tabs').addEventListener('click', e => { const i = e.target.dataset.sheet; if (i == null) return; currentSheet = +i; update(); });
+$('#explode').addEventListener('input', () => LAST && !LAST.m.errors.length && build3D(LAST.m));
+$('#showBox').addEventListener('change', () => LAST && !LAST.m.errors.length && build3D(LAST.m));
+$('#reset3d').addEventListener('click', () => V3.reset());
+$('#dl-sheet').addEventListener('click', () => {
+  if (!LAST || !LAST.layout) return;
+  const n = LAST.layout.sheets.length, name = baseName(LAST.m) + (n > 1 ? `_sheet${currentSheet + 1}of${n}` : '') + '.svg';
+  download(new Blob([sheetSVG(LAST.layout.sheets[currentSheet], false)], {type:'image/svg+xml'}), name);
+});
+$('#dl-all').addEventListener('click', () => {
+  if (!LAST || !LAST.layout) return;
+  const n = LAST.layout.sheets.length, b = baseName(LAST.m);
+  download(makeZip(LAST.layout.sheets.map((s, i) => ({name:`${b}_sheet${i + 1}of${n}.svg`, text:sheetSVG(s, false)}))), b + '.zip');
+});
+
+syncInputs();
+update();
+</script>
+</body>
+</html>
